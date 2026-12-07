@@ -48,6 +48,21 @@
   #error-msg { display: none; color: #b91c1c; }
 
   #footer { background: #0d3349; color: rgba(255,255,255,0.75); font-family: "Oswald", sans-serif; font-size: 10px; letter-spacing: 1px; text-align: center; padding: 9px; }
+
+  body.gamemode #data-table { display: none !important; }
+  #game-wrap { display: none; background: #ffffff; }
+  .g-sec { background: #f4f7fa; color: #0d3349; font-family: "Oswald", sans-serif; font-size: 11px; font-weight: 700; letter-spacing: 3px; padding: 7px 14px; border-top: 1px solid #dde4ec; border-bottom: 1px solid #dde4ec; }
+  .g-strip { display: flex; gap: 3px; padding: 9px 14px 5px; }
+  .g-tm { font-family: "Oswald", sans-serif; font-size: 21px; font-weight: 700; letter-spacing: 1px; color: #0d3349; align-self: center; width: 54px; }
+  .g-vs { font-size: 11px; color: #5a6b7a; align-self: center; width: 160px; font-weight: 600; line-height: 1.35; }
+  .g-vs b { display: block; color: #0d1b2a; font-size: 12.5px; }
+  .g-c { flex: 1; text-align: center; padding: 5px 3px; border-radius: 4px; font-size: 16px; font-weight: 700; line-height: 1.15; font-variant-numeric: tabular-nums; color: #1a1a2e; }
+  .g-c i { display: block; font-style: normal; font-size: 9px; font-weight: 600; opacity: .7; letter-spacing: .5px; margin-bottom: 1px; }
+  .g-list { display: flex; flex-wrap: wrap; align-items: center; gap: 7px; padding: 3px 14px 12px 228px; }
+  .g-gap { width: 16px; }
+  .g-p { background: #eef3f9; border: 1px solid #dde6f0; border-radius: 5px; padding: 5px 10px; display: flex; align-items: center; gap: 7px; }
+  .g-pn { font-size: 16px; font-weight: 600; color: #0d1b2a; }
+  .g-pb { background: #0d3349; color: #9fd8e6; font-size: 9.5px; font-weight: 700; letter-spacing: .8px; padding: 2px 5px; border-radius: 3px; }
 </style>
 </head>
 <body>
@@ -81,6 +96,7 @@
       </thead>
       <tbody id="table-body"></tbody>
     </table>
+    <div id="game-wrap"></div>
   </div>
   <div id="footer" id="footer-text">TRACKINVESTING &nbsp;|&nbsp; BETA NFL TARGETS &nbsp;|&nbsp; FOR ENTERTAINMENT PURPOSES</div>
 </div>
@@ -124,6 +140,7 @@
 
   function render(d) {
     if (d.error) { throw new Error(d.error); }
+    if (d.sections) { renderGame(d); return; }
     
     document.getElementById("card").style.width = (d.cardWidth || 1000) + "px";
     document.getElementById("title-pos").textContent = (d.title || "NFL TARGETS").replace("NFL ", "NFL ");
@@ -205,6 +222,103 @@
     document.getElementById("data-table").style.display = "table";
   }
 
+  function ordn(n) {
+    if (n === null || n === undefined) return "";
+    var s = ["th","st","nd","rd"], v = n % 100;
+    return n + (s[(v - 20) % 10] || s[v] || s[0]);
+  }
+
+  function renderGame(d) {
+    document.body.className = "gamemode";
+    document.getElementById("card").style.width = (d.cardWidth || 1500) + "px";
+    document.getElementById("title-pos").textContent = d.title || "NFL TARGETS";
+    document.getElementById("subnote").innerHTML =
+      "&bull; OPPONENT DEFENSE ALLOWED, PER GAME &mdash; RANKED VS ALL 32 DEFENSES<br>&bull; " +
+      (d.season || "") + (d.week ? " &bull; WEEK " + d.week : "") +
+      "<br>&bull; <b>GREEN</b> = ALLOWS MORE (TARGET) &nbsp;&middot;&nbsp; <b>RED</b> = TOUGH SPOT &nbsp;&middot;&nbsp; INT REVERSED";
+
+    var today = new Date();
+    document.getElementById("date-badge").textContent =
+      (today.getMonth() + 1) + "/" + today.getDate() + "/" + today.getFullYear();
+
+    var wrap = document.getElementById("game-wrap");
+    wrap.innerHTML = "";
+
+    (d.sections || []).forEach(function (sec) {
+      var lab = document.createElement("div");
+      lab.className = "g-sec";
+      lab.textContent = sec.label || sec.pos;
+      wrap.appendChild(lab);
+
+      (sec.rows || []).forEach(function (row, ri) {
+        var strip = document.createElement("div");
+        strip.className = "g-strip";
+
+        var tm = document.createElement("span");
+        tm.className = "g-tm";
+        tm.textContent = row[sec.teamCol];
+        strip.appendChild(tm);
+
+        var vs = document.createElement("span");
+        vs.className = "g-vs";
+        vs.innerHTML = "vs " + row[sec.oppCol] + " defense allows" +
+          (sec.rank && sec.rank[ri] ? "<b>" + ordn(sec.rank[ri]) + " toughest vs " + sec.pos + "</b>" : "");
+        strip.appendChild(vs);
+
+        (sec.numeric || []).forEach(function (ci) {
+          var cell = document.createElement("span");
+          cell.className = "g-c";
+          var isPct = /%/.test(sec.headers[ci] || "");
+          var p = (sec.pctl && sec.pctl[ri]) ? sec.pctl[ri][ci] : null;
+
+          if (p !== null && p !== undefined && (sec.plain || []).indexOf(ci) === -1) {
+            var t = (sec.invert || []).indexOf(ci) !== -1 ? (1 - p) : p;
+            cell.style.background = getColorT(t);
+          } else {
+            cell.style.background = "#eef2f6";
+            cell.style.color = "#5a6b7a";
+          }
+
+          var lb = document.createElement("i");
+          lb.textContent = sec.headers[ci];
+          cell.appendChild(lb);
+          cell.appendChild(document.createTextNode(fmtNum(row[ci], isPct)));
+          strip.appendChild(cell);
+        });
+
+        wrap.appendChild(strip);
+
+        var list = document.createElement("div");
+        list.className = "g-list";
+        var prevDepth = null;
+        (sec.roster || []).forEach(function (slot) {
+          var name = row[slot.col];
+          if (!name) return;
+          if (prevDepth !== null && slot.depth !== prevDepth) {
+            var gap = document.createElement("span");
+            gap.className = "g-gap";
+            list.appendChild(gap);
+          }
+          prevDepth = slot.depth;
+          var chip = document.createElement("div");
+          chip.className = "g-p";
+          var pn = document.createElement("span");
+          pn.className = "g-pn";
+          pn.textContent = name;
+          var pb = document.createElement("span");
+          pb.className = "g-pb";
+          pb.textContent = slot.label || slot.slot;
+          chip.appendChild(pn); chip.appendChild(pb);
+          list.appendChild(chip);
+        });
+        wrap.appendChild(list);
+      });
+    });
+
+    document.getElementById("loading").style.display = "none";
+    wrap.style.display = "block";
+  }
+
   function fetchData() {
     var cb = "nflTargets_" + Date.now();
     var s  = document.createElement("script");
@@ -221,7 +335,9 @@
     };
     s.onerror = function () { clearTimeout(timer); fail(); };
     timer = setTimeout(function () { if (window[cb]) { delete window[cb]; fail(); } }, 30000);
-    s.src = DATA_URL + "?pos=" + POS.toLowerCase() + "&callback=" + cb;
+    var GAME = qs("game");
+    s.src = DATA_URL + (GAME ? "?game=" + encodeURIComponent(GAME)
+                             : "?pos=" + POS.toLowerCase()) + "&callback=" + cb;
     document.body.appendChild(s);
   }
   fetchData();
