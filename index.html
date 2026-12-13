@@ -4,7 +4,7 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>Beta Daily NFL Targets</title>
-<link href="https://fonts.googleapis.com/css2?family=Oswald:wght@400;600;700&family=Barlow:wght@400;500;600&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Oswald:wght@400;500;600;700&family=Barlow:wght@400;500;600;700&display=swap" rel="stylesheet">
 <style>
   * { margin: 0; padding: 0; box-sizing: border-box; }
   body { background: #f0f4f8; font-family: "Barlow", sans-serif; display: flex; justify-content: center; padding: 20px; }
@@ -229,94 +229,166 @@
   }
 
   function renderGame(d) {
-    document.body.className = "gamemode";
-    document.getElementById("card").style.width = (d.cardWidth || 1500) + "px";
-    document.getElementById("title-pos").textContent = d.title || "NFL TARGETS";
-    document.getElementById("subnote").innerHTML =
-      "&bull; OPPONENT DEFENSE ALLOWED, PER GAME &mdash; RANKED VS ALL 32 DEFENSES<br>&bull; " +
-      (d.season || "") + (d.week ? " &bull; WEEK " + d.week : "") +
-      "<br>&bull; <b>GREEN</b> = ALLOWS MORE (TARGET) &nbsp;&middot;&nbsp; <b>RED</b> = TOUGH SPOT &nbsp;&middot;&nbsp; INT REVERSED";
+    var C = {
+      page: "#EDF1F5", card: "#FFFFFF", hdrA: "#00C5DD", hdrB: "#0095AE",
+      navy: "#0D3349", onNavy: "#FFFFFF", alt: "#EAF6FD", border: "#D5E3EE",
+      rowline: "#E4EEF5", text: "#0D1B2A", text2: "#39505F", dim: "#52677A",
+      dim2: "#5A6F7D", hot: "#79C9A1", onHot: "#0A2A20", pillBd: "#C3D6E2",
+      pillTx: "#39505F", hdrDim: "#D3F2F8", pill: "#A8DCE8", cream: "#FFE8C8"
+    };
+    var HOT = d.hotRank || 27;
+    var esc = function (s) {
+      return String(s === null || s === undefined ? "" : s)
+        .replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
+    };
+    var CF = "'Oswald','Barlow Condensed',sans-serif";
+
+    // keep the logo that is already on the page
+    var existing = document.querySelector("#card img, img.logo, header img");
+    var logoSrc = existing ? existing.src : "";
+
+    var g = d.game || {};
+    var bullet3 = [];
+    if (g.kick) bullet3.push(esc(g.kick));
+    if (g.spread) bullet3.push(esc(g.spread));
+    if (g.total) bullet3.push("O/U " + esc(g.total));
+    if (g.ml) bullet3.push(esc(g.ml) + " ML");
+
+    var pill = function (txt, rank) {
+      if (rank === null || rank === undefined || txt === "") return "";
+      var on = rank >= HOT;
+      return '<div style="border:1px solid ' + (on ? C.hot : C.pillBd) + ';'
+        + (on ? "background:" + C.hot + ";color:" + C.onHot + ";" : "color:" + C.pillTx + ";")
+        + 'border-radius:3px;padding:2px 7px;font-size:12px;font-weight:700">' + esc(txt) + "</div>";
+    };
+
+    var panel = function (s) {
+      var h = '<div style="height:416px;box-sizing:border-box;background:' + C.card
+        + ";border:1px solid " + C.border + ';border-radius:7px;padding:16px;'
+        + 'display:flex;flex-direction:column;gap:8px">';
+
+      h += '<div style="display:flex;align-items:center;gap:11px;height:34px">'
+        + '<div style="width:34px;height:34px;border-radius:4px;background:' + C.navy
+        + ";display:flex;align-items:center;justify-content:center;font-family:" + CF
+        + ";font-weight:700;font-size:20px;color:" + C.onNavy + '">' + esc(s.pos) + "</div>"
+        + '<div style="font-family:' + CF + ";font-weight:700;font-size:25px;line-height:1;color:"
+        + C.text + ';letter-spacing:.6px">' + esc(s.title) + "</div>"
+        + '<div style="flex-grow:1"></div>'
+        + '<div style="font-size:11px;font-weight:700;color:' + C.dim2
+        + ';letter-spacing:1.2px">' + esc(s.basis) + "</div></div>";
+
+      var side = function (o, right) {
+        return '<div style="flex:1 1 0;min-width:0;text-align:' + (right ? "right" : "left") + '">'
+          + '<div style="height:38px;display:flex;align-items:flex-end;justify-content:'
+          + (right ? "flex-end" : "flex-start") + ";font-family:" + CF
+          + ";font-size:17px;font-weight:700;line-height:1.05;color:" + C.text + '">'
+          + esc(o.players) + "</div>"
+          + '<div style="font-size:10px;font-weight:700;color:' + C.dim
+          + ';letter-spacing:.9px;margin-top:3px">' + esc(o.faces) + "</div></div>";
+      };
+
+      h += '<div style="display:flex;gap:12px;align-items:flex-end;height:62px;box-sizing:border-box;'
+        + "border-bottom:2px solid " + C.navy + ';padding-bottom:6px">'
+        + side(s.a || {}, true)
+        + '<div style="flex:0 0 150px;text-align:center;font-size:10px;font-weight:700;color:'
+        + C.dim2 + ';letter-spacing:1px;line-height:1.35">STAT<br>NFL AVG</div>'
+        + side(s.b || {}, false) + "</div>";
+
+      h += '<div style="display:flex;flex-direction:column">';
+      (s.rows || []).forEach(function (r) {
+        h += '<div style="display:flex;gap:12px;align-items:center;height:38px;border-bottom:1px solid '
+          + C.rowline + '">'
+          + '<div style="flex:1 1 0;min-width:0;display:flex;align-items:baseline;'
+          + 'justify-content:flex-end;gap:8px">'
+          + '<div style="font-family:' + CF + ";font-size:27px;font-weight:700;line-height:1;color:"
+          + C.text + ';font-variant-numeric:tabular-nums">' + esc(r.a ? r.a.v : "") + "</div>"
+          + pill(ordn(r.a ? r.a.r : null), r.a ? r.a.r : null) + "</div>"
+          + '<div style="flex:0 0 150px;text-align:center">'
+          + '<div style="font-size:13px;font-weight:700;color:' + C.text2
+          + ';letter-spacing:.8px;line-height:1.1">' + esc(r.label) + "</div>"
+          + '<div style="font-size:14px;font-weight:500;color:' + C.dim2
+          + ';font-variant-numeric:tabular-nums;margin-top:2px;line-height:1.1">' + esc(r.lg) + "</div></div>"
+          + '<div style="flex:1 1 0;min-width:0;display:flex;align-items:baseline;gap:8px">'
+          + '<div style="font-family:' + CF + ";font-size:27px;font-weight:700;line-height:1;color:"
+          + C.text + ';font-variant-numeric:tabular-nums">' + esc(r.b ? r.b.v : "") + "</div>"
+          + pill(ordn(r.b ? r.b.r : null), r.b ? r.b.r : null) + "</div></div>";
+      });
+      h += "</div>";
+
+      if (s.split) {
+        h += '<div style="display:flex;gap:12px;align-items:center;height:32px;background:'
+          + C.cream + ';border-radius:4px">'
+          + '<div style="flex:1 1 0;min-width:0;text-align:right;font-size:13px;font-weight:700;color:'
+          + C.text + '">' + esc(s.split.a) + "</div>"
+          + '<div style="flex:0 0 150px;text-align:center;font-size:9px;font-weight:700;color:'
+          + C.text2 + ';letter-spacing:.8px;line-height:1.25">ALIGNMENT SPLIT<br>' + esc(s.split.lg) + "</div>"
+          + '<div style="flex:1 1 0;min-width:0;font-size:13px;font-weight:700;color:'
+          + C.text + '">' + esc(s.split.b) + "</div></div>";
+      }
+
+      h += '<div style="border-left:3px solid ' + C.hot
+        + ";padding-left:10px;height:22px;display:flex;align-items:center;font-size:13px;"
+        + "font-weight:600;color:" + C.text2 + '">' + esc(s.read) + "</div>";
+
+      return h + "</div>";
+    };
 
     var today = new Date();
-    document.getElementById("date-badge").textContent =
-      (today.getMonth() + 1) + "/" + today.getDate() + "/" + today.getFullYear();
+    var date = (today.getMonth() + 1) + "/" + today.getDate() + "/" + today.getFullYear();
 
-    var wrap = document.getElementById("game-wrap");
-    wrap.innerHTML = "";
+    var html = '<div style="width:' + (d.cardWidth || 1300) + "px;box-sizing:border-box;padding:18px;background:"
+      + C.page + ';font-family:Barlow,system-ui,sans-serif">'
+      + '<div style="width:100%;box-sizing:border-box;background:' + C.card
+      + ';border-radius:10px;overflow:hidden;display:flex;flex-direction:column">';
 
-    (d.sections || []).forEach(function (sec) {
-      var lab = document.createElement("div");
-      lab.className = "g-sec";
-      lab.textContent = sec.label || sec.pos;
-      wrap.appendChild(lab);
+    html += '<div style="height:126px;box-sizing:border-box;background:linear-gradient(90deg,'
+      + C.hdrA + " 0%," + C.hdrB + ' 100%);display:flex;align-items:center;gap:22px;padding:0 26px">'
+      + '<div style="flex:1 1 0;min-width:0">'
+      + '<div style="font-family:' + CF + ";font-weight:700;font-size:25px;line-height:1;color:#fff;"
+      + 'letter-spacing:.6px">BETA WEEKLY</div>'
+      + '<div style="font-family:' + CF + ";font-weight:700;font-size:31px;line-height:1.05;color:#fff;"
+      + 'letter-spacing:.6px;margin-top:2px">NFL GAME SHEET &mdash; ' + esc(g.label || "") + "</div>"
+      + '<div style="font-size:10px;font-weight:600;color:' + C.hdrDim
+      + ';letter-spacing:.7px;line-height:1.55;margin-top:7px">'
+      + "&bull; OPPONENT DEFENSE ALLOWED, PER GAME &nbsp;&bull;&nbsp; FULL PPR"
+      + (g.week ? " &nbsp;&bull;&nbsp; THRU WEEK " + esc(g.week) : "")
+      + "<br>&bull; RANK 1 OF 32 = ALLOWS THE LEAST &nbsp;&bull;&nbsp; GREEN RANK = BOTTOM 6, ALLOWS MORE (TARGET)"
+      + (bullet3.length ? "<br>&bull; " + bullet3.join(" &nbsp;&middot;&nbsp; ") : "")
+      + "</div></div>";
+    if (logoSrc) {
+      html += '<img src="' + esc(logoSrc) + '" alt="" style="width:86px;height:86px;'
+        + 'border-radius:50%;display:block;flex:0 0 86px">';
+    }
+    html += '<div style="flex:0 0 auto;text-align:right">'
+      + '<div style="font-size:11px;font-weight:700;color:#fff;letter-spacing:2px">FOLLOW ON X</div>'
+      + '<div style="font-family:' + CF + ";font-weight:700;font-size:27px;line-height:1.05;color:#fff;"
+      + 'letter-spacing:.6px;margin-top:2px">TRACKINVESTING</div>'
+      + '<div style="font-size:10px;font-weight:600;color:' + C.hdrDim
+      + ';letter-spacing:1.5px">ON ALL PLATFORMS</div>'
+      + '<div style="display:inline-block;background:' + C.pill + ";color:" + C.navy
+      + ';border-radius:4px;padding:3px 11px;font-size:13px;font-weight:700;margin-top:7px">'
+      + date + "</div></div></div>";
 
-      (sec.rows || []).forEach(function (row, ri) {
-        var strip = document.createElement("div");
-        strip.className = "g-strip";
+    html += '<div style="padding:16px;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:20px">';
+    (d.sections || []).forEach(function (s) { html += panel(s); });
+    html += "</div>";
 
-        var tm = document.createElement("span");
-        tm.className = "g-tm";
-        tm.textContent = row[sec.teamCol];
-        strip.appendChild(tm);
+    html += '<div style="height:42px;box-sizing:border-box;background:' + C.navy
+      + ";display:flex;align-items:center;justify-content:center;font-size:11px;font-weight:700;color:"
+      + C.onNavy + ';letter-spacing:1.6px">'
+      + "TRACKINVESTING &nbsp;|&nbsp; BETA NFL GAME SHEETS &nbsp;|&nbsp; FOR ENTERTAINMENT PURPOSES"
+      + "</div></div></div>";
 
-        var vs = document.createElement("span");
-        vs.className = "g-vs";
-        vs.innerHTML = "vs " + row[sec.oppCol] + " defense allows" +
-          (sec.rank && sec.rank[ri] ? "<b>" + ordn(sec.rank[ri]) + " toughest vs " + sec.pos + "</b>" : "");
-        strip.appendChild(vs);
-
-        (sec.numeric || []).forEach(function (ci) {
-          var cell = document.createElement("span");
-          cell.className = "g-c";
-          var isPct = /%/.test(sec.headers[ci] || "");
-          var p = (sec.pctl && sec.pctl[ri]) ? sec.pctl[ri][ci] : null;
-
-          if (p !== null && p !== undefined && (sec.plain || []).indexOf(ci) === -1) {
-            var t = (sec.invert || []).indexOf(ci) !== -1 ? (1 - p) : p;
-            cell.style.background = getColorT(t);
-          } else {
-            cell.style.background = "#eef2f6";
-            cell.style.color = "#5a6b7a";
-          }
-
-          var lb = document.createElement("i");
-          lb.textContent = sec.headers[ci];
-          cell.appendChild(lb);
-          cell.appendChild(document.createTextNode(fmtNum(row[ci], isPct)));
-          strip.appendChild(cell);
-        });
-
-        wrap.appendChild(strip);
-
-        var list = document.createElement("div");
-        list.className = "g-list";
-        var prevDepth = null;
-        (sec.roster || []).forEach(function (slot) {
-          var name = row[slot.col];
-          if (!name) return;
-          if (prevDepth !== null && slot.depth !== prevDepth) {
-            var gap = document.createElement("span");
-            gap.className = "g-gap";
-            list.appendChild(gap);
-          }
-          prevDepth = slot.depth;
-          var chip = document.createElement("div");
-          chip.className = "g-p";
-          var pn = document.createElement("span");
-          pn.className = "g-pn";
-          pn.textContent = name;
-          var pb = document.createElement("span");
-          pb.className = "g-pb";
-          pb.textContent = slot.label || slot.slot;
-          chip.appendChild(pn); chip.appendChild(pb);
-          list.appendChild(chip);
-        });
-        wrap.appendChild(list);
-      });
-    });
-
-    document.getElementById("loading").style.display = "none";
-    wrap.style.display = "block";
+    document.body.className = "gamemode";
+    document.body.style.background = C.page;
+    document.body.style.margin = "0";
+    var card = document.getElementById("card");
+    var host = card || document.body;
+    host.setAttribute("style", "width:" + (d.cardWidth || 1300)
+      + "px;margin:0;padding:0;background:" + C.page + ";border:0;box-shadow:none;border-radius:0");
+    host.innerHTML = html;
+    var l = document.getElementById("loading");
+    if (l) l.style.display = "none";
   }
 
   function fetchData() {
