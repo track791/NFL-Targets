@@ -279,7 +279,7 @@
 
       var side = function (o, right) {
         return '<div style="flex:1 1 0;min-width:0;text-align:' + (right ? "right" : "left") + '">'
-          + '<div style="height:38px;display:flex;align-items:flex-end;justify-content:'
+          + '<div style="height:38px;overflow:hidden;display:flex;align-items:flex-end;justify-content:'
           + (right ? "flex-end" : "flex-start") + ";font-family:" + CF
           + ";font-size:17px;font-weight:700;line-height:1.05;color:" + C.text + '">'
           + esc(o.players) + "</div>"
